@@ -1,0 +1,456 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Sole & Stitch — Stockroom Admin</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --dark:#14181b;
+    --panel:#1b2126;
+    --steel:#3a4550;
+    --paper:#ede7dd;
+    --amber:#f5a623;
+    --red:#c1272d;
+    --ok:#6bbf7d;
+    --radius:2px;
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{
+    background:var(--dark); color:var(--paper);
+    font-family:'JetBrains Mono',monospace;
+    min-height:100vh;
+  }
+  .display{ font-family:'Bebas Neue',sans-serif; letter-spacing:.04em; }
+
+  header.topbar{
+    display:flex; align-items:center; justify-content:space-between;
+    padding:16px 28px; border-bottom:1px solid var(--steel);
+    position:sticky; top:0; background:var(--dark); z-index:20;
+  }
+  .brand{ font-family:'Bebas Neue',sans-serif; font-size:26px; display:flex; align-items:center; gap:10px;}
+  .brand .lamp{ width:10px; height:10px; border-radius:50%; background:var(--amber); box-shadow:0 0 10px var(--amber); }
+  nav.acct{ display:flex; align-items:center; gap:14px; font-size:12px; }
+
+  button, .btn{
+    font-family:'JetBrains Mono',monospace; font-weight:600; font-size:12.5px;
+    background:transparent; color:var(--paper); border:1px solid var(--steel);
+    padding:9px 16px; border-radius:var(--radius); cursor:pointer;
+    transition:background .15s ease, color .15s ease;
+  }
+  button:hover{ background:var(--paper); color:var(--dark); }
+  button.primary{ background:var(--amber); border-color:var(--amber); color:#1b1400; }
+  button.primary:hover{ background:#ffb84d; }
+  button.danger{ border-color:var(--red); color:var(--red); }
+  button.danger:hover{ background:var(--red); color:var(--paper); }
+  button:disabled{ opacity:.35; cursor:not-allowed; }
+  button:disabled:hover{ background:transparent; color:var(--paper); }
+
+  /* ---------- Login gate ---------- */
+  .gate{
+    min-height:80vh; display:flex; align-items:center; justify-content:center; padding:40px 20px;
+  }
+  .ticket{
+    width:100%; max-width:400px; border:1px solid var(--steel); background:var(--panel);
+    position:relative; padding:30px;
+  }
+  .ticket::before{
+    content:"ADMIN ACCESS"; position:absolute; top:16px; right:-38px; transform:rotate(35deg);
+    background:var(--red); color:var(--paper); font-size:10px; letter-spacing:.12em;
+    padding:3px 44px; font-family:'JetBrains Mono',monospace;
+  }
+  .ticket h1{ font-family:'Bebas Neue',sans-serif; font-size:34px; margin:0 0 4px; letter-spacing:.03em; }
+  .ticket p.sub{ color:#8a9199; font-size:12px; margin:0 0 20px; }
+  .ticket form{ display:flex; flex-direction:column; gap:12px; }
+  .ticket input{
+    background:var(--dark); border:1px solid var(--steel); color:var(--paper);
+    padding:11px 12px; border-radius:var(--radius); font-family:'JetBrains Mono',monospace; font-size:13px;
+  }
+  .ticket input:focus{ outline:2px solid var(--amber); outline-offset:1px; }
+  .msg{ font-size:12px; min-height:16px; }
+  .msg.err{ color:var(--red); }
+  .msg.ok{ color:var(--ok); }
+
+  /* ---------- Dashboard ---------- */
+  .dash{ display:none; padding:24px 28px 60px; }
+  .dash.active{ display:block; }
+  .grid2{ display:grid; grid-template-columns: 380px 1fr; gap:24px; align-items:start; }
+  @media (max-width:900px){ .grid2{ grid-template-columns:1fr; } }
+
+  .panel{ border:1px solid var(--steel); background:var(--panel); padding:20px; }
+  .panel h2{ font-family:'Bebas Neue',sans-serif; font-size:24px; margin:0 0 14px; letter-spacing:.03em; display:flex; align-items:center; gap:8px;}
+  .panel h2 .n{ font-size:12px; color:#8a9199; font-family:'JetBrains Mono',monospace; }
+
+  form.stack{ display:flex; flex-direction:column; gap:10px; }
+  form.stack input{
+    background:var(--dark); border:1px solid var(--steel); color:var(--paper);
+    padding:10px 11px; border-radius:var(--radius); font-family:'JetBrains Mono',monospace; font-size:12.5px;
+  }
+  form.stack input:focus{ outline:2px solid var(--amber); outline-offset:1px; }
+  form.stack label{ font-size:11px; color:#8a9199; margin-bottom:-4px; }
+  .row2{ display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+
+  table{ width:100%; border-collapse:collapse; font-size:12.5px; }
+  thead th{ text-align:left; border-bottom:1px solid var(--steel); padding:8px 6px; color:#8a9199; font-weight:600; }
+  tbody td{ border-bottom:1px dashed var(--steel); padding:8px 6px; vertical-align:top; }
+  tbody tr:hover{ background:rgba(245,166,35,.05); }
+  .thumb{ width:44px; height:32px; object-fit:cover; border:1px solid var(--steel); }
+  .stock-pill{ padding:2px 7px; border-radius:10px; font-size:11px; }
+  .stock-pill.low{ background:rgba(193,39,45,.2); color:var(--red); }
+  .stock-pill.ok{ background:rgba(107,191,125,.15); color:var(--ok); }
+  .actions{ display:flex; gap:6px; }
+  .actions button{ padding:5px 9px; font-size:11px; }
+
+  .tabbar{ display:flex; gap:8px; margin-bottom:16px; }
+  .tabbar button{ border-radius:14px; }
+  .tabbar button.active{ background:var(--amber); border-color:var(--amber); color:#1b1400; }
+  .tabview{ display:none; }
+  .tabview.active{ display:block; }
+
+  .empty{ color:#8a9199; font-size:12.5px; padding:16px 0; }
+  .unauth{ text-align:center; padding:60px 20px; }
+  .unauth h1{ font-family:'Bebas Neue',sans-serif; color:var(--red); font-size:36px; }
+
+  @media (prefers-reduced-motion: reduce){ *{ transition:none !important; } }
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="brand"><span class="lamp"></span> STOCKROOM ADMIN</div>
+  <nav class="acct">
+    <span id="userChip"></span>
+    <button id="logoutBtn" style="display:none;">Log out</button>
+  </nav>
+</header>
+
+<!-- Login gate -->
+<div class="gate" id="gate">
+  <div class="ticket">
+    <h1>Clock in</h1>
+    <p class="sub">Authorized stockroom staff only. Accounts are provisioned manually — no public sign-up here.</p>
+    <form id="loginForm">
+      <input type="email" id="loginEmail" placeholder="Email" required autocomplete="email">
+      <input type="password" id="loginPass" placeholder="Password" required autocomplete="current-password">
+      <button type="submit" class="primary">Log in</button>
+      <div class="msg" id="loginMsg"></div>
+    </form>
+  </div>
+</div>
+
+<!-- Not authorized -->
+<div class="unauth" id="unauthPanel" style="display:none;">
+  <h1>NOT AUTHORIZED</h1>
+  <p style="color:#8a9199;">This account isn't on the stockroom staff list. Ask an existing admin to add your UID under <code>/admins</code> in the database.</p>
+</div>
+
+<!-- Dashboard -->
+<div class="dash" id="dash">
+  <div class="tabbar">
+    <button id="tabInventory" class="active">Inventory</button>
+    <button id="tabOrders">Orders</button>
+  </div>
+
+  <div class="tabview active" id="viewInventory">
+    <div class="grid2">
+      <div class="panel">
+        <h2 id="formTitle">Add a pair</h2>
+        <form class="stack" id="shoeForm">
+          <input type="hidden" id="editId">
+          <label>Name</label>
+          <input type="text" id="fName" placeholder="e.g. Trailrunner 900" required>
+          <label>Brand</label>
+          <input type="text" id="fBrand" placeholder="e.g. Northgate" required>
+          <div class="row2">
+            <div>
+              <label>Price (USD)</label>
+              <input type="number" id="fPrice" step="0.01" min="0" placeholder="129.00" required>
+            </div>
+            <div>
+              <label>Stock (units)</label>
+              <input type="number" id="fStock" min="0" placeholder="12" required>
+            </div>
+          </div>
+          <label>Sizes (comma-separated)</label>
+          <input type="text" id="fSizes" placeholder="8, 8.5, 9, 9.5, 10">
+          <label>Image URL</label>
+          <input type="text" id="fImage" placeholder="https://...">
+          <div style="display:flex; gap:8px; margin-top:6px;">
+            <button type="submit" class="primary" style="flex:1;" id="saveBtn">Add to shelf</button>
+            <button type="button" id="cancelEditBtn" style="display:none;">Cancel</button>
+          </div>
+          <div class="msg" id="formMsg"></div>
+        </form>
+      </div>
+
+      <div class="panel">
+        <h2>Current stock <span class="n" id="stockCount"></span></h2>
+        <table>
+          <thead><tr><th></th><th>Name</th><th>Brand</th><th>Price</th><th>Stock</th><th></th></tr></thead>
+          <tbody id="stockBody"></tbody>
+        </table>
+        <div class="empty" id="stockEmpty" style="display:none;">No shoes yet — add your first pair on the left.</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="tabview" id="viewOrders">
+    <div class="panel">
+      <h2>Reservations <span class="n" id="orderCount"></span></h2>
+      <table>
+        <thead><tr><th>Date</th><th>Customer</th><th>Items</th><th>Total</th></tr></thead>
+        <tbody id="orderBody"></tbody>
+      </table>
+      <div class="empty" id="orderEmpty" style="display:none;">No orders placed yet.</div>
+    </div>
+  </div>
+</div>
+
+<script type="module">
+  import { initializeApp } from "https://www.gstatic.com/firebasejs/12.15.0/firebase-app.js";
+  import { getAnalytics } from "https://www.gstatic.com/firebasejs/12.15.0/firebase-analytics.js";
+  import {
+    getAuth, signInWithEmailAndPassword, signOut, onAuthStateChanged
+  } from "https://www.gstatic.com/firebasejs/12.15.0/firebase-auth.js";
+  import {
+    getDatabase, ref, onValue, push, set, update, remove, get
+  } from "https://www.gstatic.com/firebasejs/12.15.0/firebase-database.js";
+
+  const firebaseConfig = {
+    apiKey: "AIzaSyDtKPIx7a_ldyCuWHw_CwPCPa4XMU2WeuU",
+    authDomain: "lavender20-9a9e7.firebaseapp.com",
+    projectId: "lavender20-9a9e7",
+    storageBucket: "lavender20-9a9e7.firebasestorage.app",
+    messagingSenderId: "338864324924",
+    appId: "1:338864324924:web:50e849203284d187395e39",
+    measurementId: "G-KWMDB5FDMW",
+    databaseURL: "https://lavender20-9a9e7-default-rtdb.asia-southeast1.firebasedatabase.app"
+  };
+
+  const app = initializeApp(firebaseConfig);
+  try { getAnalytics(app); } catch (e) {}
+  const auth = getAuth(app);
+  const db = getDatabase(app);
+
+  const gate = document.getElementById('gate');
+  const unauthPanel = document.getElementById('unauthPanel');
+  const dash = document.getElementById('dash');
+  const userChip = document.getElementById('userChip');
+  const logoutBtn = document.getElementById('logoutBtn');
+
+  document.getElementById('loginForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const email = document.getElementById('loginEmail').value.trim();
+    const pass = document.getElementById('loginPass').value;
+    const msg = document.getElementById('loginMsg');
+    msg.textContent = ''; msg.className = 'msg';
+    try {
+      await signInWithEmailAndPassword(auth, email, pass);
+    } catch (err) {
+      msg.textContent = friendlyError(err); msg.className = 'msg err';
+    }
+  });
+
+  logoutBtn.addEventListener('click', () => signOut(auth));
+
+  function friendlyError(err){
+    const code = (err && err.code) || '';
+    if (code.includes('invalid-credential') || code.includes('wrong-password') || code.includes('user-not-found')) return 'Incorrect email or password.';
+    if (code.includes('invalid-email')) return 'That email address looks invalid.';
+    if (code.includes('too-many-requests')) return 'Too many attempts. Try again later.';
+    return 'Something went wrong. Please try again.';
+  }
+
+  onAuthStateChanged(auth, async (user) => {
+    if (!user) {
+      gate.style.display = 'flex';
+      unauthPanel.style.display = 'none';
+      dash.classList.remove('active');
+      userChip.textContent = '';
+      logoutBtn.style.display = 'none';
+      return;
+    }
+    userChip.textContent = user.email;
+    logoutBtn.style.display = 'inline-block';
+
+    // Check admin allowlist at /admins/{uid}
+    const snap = await get(ref(db, 'admins/' + user.uid));
+    if (snap.exists() && snap.val() === true) {
+      gate.style.display = 'none';
+      unauthPanel.style.display = 'none';
+      dash.classList.add('active');
+      startInventoryListener();
+      startOrdersListener();
+    } else {
+      gate.style.display = 'none';
+      dash.classList.remove('active');
+      unauthPanel.style.display = 'block';
+    }
+  });
+
+  // ---------- Tabs ----------
+  const tabInventory = document.getElementById('tabInventory');
+  const tabOrders = document.getElementById('tabOrders');
+  const viewInventory = document.getElementById('viewInventory');
+  const viewOrders = document.getElementById('viewOrders');
+  tabInventory.addEventListener('click', () => switchTab('inventory'));
+  tabOrders.addEventListener('click', () => switchTab('orders'));
+  function switchTab(which){
+    tabInventory.classList.toggle('active', which==='inventory');
+    tabOrders.classList.toggle('active', which==='orders');
+    viewInventory.classList.toggle('active', which==='inventory');
+    viewOrders.classList.toggle('active', which==='orders');
+  }
+
+  // ---------- Inventory ----------
+  let shoes = {};
+  let inventoryListenerStarted = false;
+  function startInventoryListener(){
+    if (inventoryListenerStarted) return;
+    inventoryListenerStarted = true;
+    onValue(ref(db, 'shoes'), (snap) => {
+      shoes = snap.val() || {};
+      renderStock();
+    });
+  }
+
+  const stockBody = document.getElementById('stockBody');
+  const stockEmpty = document.getElementById('stockEmpty');
+  const stockCount = document.getElementById('stockCount');
+
+  function renderStock(){
+    const ids = Object.keys(shoes);
+    stockCount.textContent = '(' + ids.length + ')';
+    stockBody.innerHTML = '';
+    stockEmpty.style.display = ids.length ? 'none' : 'block';
+    ids.forEach(id => {
+      const s = shoes[id];
+      const stock = Number(s.stock ?? 0);
+      const tr = document.createElement('tr');
+      tr.innerHTML = `
+        <td><img class="thumb" src="${escapeAttr(s.image) || 'https://placehold.co/60x44?text=--'}" alt=""></td>
+        <td>${escapeHtml(s.name || '')}</td>
+        <td>${escapeHtml(s.brand || '')}</td>
+        <td>$${Number(s.price || 0).toFixed(2)}</td>
+        <td><span class="stock-pill ${stock <= 3 ? 'low' : 'ok'}">${stock}</span></td>
+        <td class="actions">
+          <button data-id="${id}" class="editBtn">Edit</button>
+          <button data-id="${id}" class="danger delBtn">Delete</button>
+        </td>`;
+      stockBody.appendChild(tr);
+    });
+    stockBody.querySelectorAll('.editBtn').forEach(b => b.addEventListener('click', () => loadForEdit(b.dataset.id)));
+    stockBody.querySelectorAll('.delBtn').forEach(b => b.addEventListener('click', () => deleteShoe(b.dataset.id)));
+  }
+
+  function escapeHtml(str){
+    return String(str ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  }
+  function escapeAttr(str){ return escapeHtml(str); }
+
+  const shoeForm = document.getElementById('shoeForm');
+  const editId = document.getElementById('editId');
+  const formTitle = document.getElementById('formTitle');
+  const saveBtn = document.getElementById('saveBtn');
+  const cancelEditBtn = document.getElementById('cancelEditBtn');
+  const formMsg = document.getElementById('formMsg');
+
+  function loadForEdit(id){
+    const s = shoes[id];
+    if (!s) return;
+    editId.value = id;
+    document.getElementById('fName').value = s.name || '';
+    document.getElementById('fBrand').value = s.brand || '';
+    document.getElementById('fPrice').value = s.price || 0;
+    document.getElementById('fStock').value = s.stock || 0;
+    document.getElementById('fSizes').value = s.sizes || '';
+    document.getElementById('fImage').value = s.image || '';
+    formTitle.textContent = 'Edit pair';
+    saveBtn.textContent = 'Save changes';
+    cancelEditBtn.style.display = 'inline-block';
+  }
+
+  cancelEditBtn.addEventListener('click', resetForm);
+  function resetForm(){
+    shoeForm.reset();
+    editId.value = '';
+    formTitle.textContent = 'Add a pair';
+    saveBtn.textContent = 'Add to shelf';
+    cancelEditBtn.style.display = 'none';
+    formMsg.textContent = ''; formMsg.className = 'msg';
+  }
+
+  shoeForm.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const data = {
+      name: document.getElementById('fName').value.trim(),
+      brand: document.getElementById('fBrand').value.trim(),
+      price: parseFloat(document.getElementById('fPrice').value) || 0,
+      stock: parseInt(document.getElementById('fStock').value) || 0,
+      sizes: document.getElementById('fSizes').value.trim(),
+      image: document.getElementById('fImage').value.trim()
+    };
+    try {
+      if (editId.value) {
+        await update(ref(db, 'shoes/' + editId.value), data);
+        formMsg.textContent = 'Saved.'; formMsg.className = 'msg ok';
+      } else {
+        const newRef = push(ref(db, 'shoes'));
+        await set(newRef, data);
+        formMsg.textContent = 'Added to shelf.'; formMsg.className = 'msg ok';
+      }
+      resetForm();
+    } catch (err) {
+      formMsg.textContent = 'Could not save. Check your admin access.'; formMsg.className = 'msg err';
+    }
+  });
+
+  async function deleteShoe(id){
+    if (!confirm('Remove this pair from the shelf?')) return;
+    try {
+      await remove(ref(db, 'shoes/' + id));
+    } catch (err) {
+      alert('Could not delete. Check your admin access.');
+    }
+  }
+
+  // ---------- Orders ----------
+  let ordersListenerStarted = false;
+  function startOrdersListener(){
+    if (ordersListenerStarted) return;
+    ordersListenerStarted = true;
+    onValue(ref(db, 'orders'), (snap) => {
+      renderOrders(snap.val() || {});
+    });
+  }
+
+  const orderBody = document.getElementById('orderBody');
+  const orderEmpty = document.getElementById('orderEmpty');
+  const orderCount = document.getElementById('orderCount');
+
+  function renderOrders(allOrders){
+    const rows = [];
+    Object.entries(allOrders).forEach(([uid, ordersForUser]) => {
+      Object.values(ordersForUser).forEach(o => rows.push(o));
+    });
+    rows.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+    orderCount.textContent = '(' + rows.length + ')';
+    orderBody.innerHTML = '';
+    orderEmpty.style.display = rows.length ? 'none' : 'block';
+    rows.forEach(o => {
+      const tr = document.createElement('tr');
+      const itemsSummary = (o.items || []).map(i => i.name + (i.size ? ' (sz ' + i.size + ')' : '')).join(', ');
+      tr.innerHTML = `
+        <td>${o.createdAt ? new Date(o.createdAt).toLocaleString() : ''}</td>
+        <td>${escapeHtml(o.email || '')}</td>
+        <td>${escapeHtml(itemsSummary)}</td>
+        <td>$${Number(o.total || 0).toFixed(2)}</td>`;
+      orderBody.appendChild(tr);
+    });
+  }
+</script>
+</body>
+</html>
